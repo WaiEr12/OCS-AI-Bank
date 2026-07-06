@@ -1,0 +1,16 @@
+[
+  {
+    "name": "本地AI题库",
+    "homepage": "http://127.0.0.1:8000",
+    "url": "http://127.0.0.1:8000/api/ocs/search",
+    "method": "post",
+    "type": "GM_xmlhttpRequest",
+    "contentType": "json",
+    "data": {
+      "title": "${title}",
+      "type": "${type}",
+      "options": "${options}"
+    },
+    "handler": "return (res)=> res.code === 1 ? [res.question, res.answer] : [res.msg || '未找到答案', undefined]"
+  }
+]

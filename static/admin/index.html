@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OCS AI 题库</title>
+    <link rel="stylesheet" href="/admin/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="topbar">
+        <div>
+          <p class="eyebrow">Local Question Bank</p>
+          <h1>OCS AI 题库</h1>
+        </div>
+      </section>
+
+      <section class="toolbar">
+        <input id="search" type="search" placeholder="搜索题目或答案" />
+        <select id="type">
+          <option value="">全部题型</option>
+          <option value="single">单选</option>
+          <option value="multiple">多选</option>
+          <option value="judgement">判断</option>
+          <option value="blank">填空/补全</option>
+          <option value="short">简答</option>
+          <option value="unknown">未知</option>
+        </select>
+        <button id="reload">刷新</button>
+        <button id="openAiConfig">AI配置</button>
+        <button id="newBtn">新增</button>
+        <button id="exportJson">导出JSON</button>
+        <button id="exportCsv">导出CSV</button>
+        <label class="import-btn">
+          导入JSON
+          <input id="importFile" type="file" accept=".json,application/json" />
+        </label>
+      </section>
+
+      <section class="stats" id="stats"></section>
+
+      <section class="layout">
+        <div class="list" id="list"></div>
+        <form class="detail" id="detail">
+          <input type="hidden" id="qid" />
+          <label>
+            题目
+            <textarea id="title"></textarea>
+          </label>
+          <label>
+            题型
+            <select id="questionType">
+              <option value="single">单选</option>
+              <option value="multiple">多选</option>
+              <option value="judgement">判断</option>
+              <option value="blank">填空/补全</option>
+              <option value="short">简答</option>
+              <option value="unknown">未知</option>
+            </select>
+          </label>
+          <label>
+            选项
+            <textarea id="options"></textarea>
+          </label>
+          <label>
+            答案
+            <textarea id="answer"></textarea>
+          </label>
+          <label>
+            解析
+            <textarea id="analysis"></textarea>
+          </label>
+          <label class="check">
+            <input id="verified" type="checkbox" />
+            标记为人工确认
+          </label>
+          <div class="actions">
+            <button type="submit">保存</button>
+            <button type="button" id="deleteBtn" class="danger">删除</button>
+          </div>
+          <p class="meta" id="meta"></p>
+        </form>
+      </section>
+
+      <section class="logs">
+        <div class="section-head">
+          <h2>最近 AI 调用</h2>
+          <div class="log-controls">
+            <select id="logPageSize">
+              <option value="10">每页 10 条</option>
+              <option value="20">每页 20 条</option>
+            </select>
+            <button id="prevLogs" type="button">上一页</button>
+            <span class="meta" id="logPageInfo">第 1 页</span>
+            <button id="nextLogs" type="button">下一页</button>
+            <button id="reloadLogs" type="button">刷新日志</button>
+          </div>
+        </div>
+        <div id="logs"></div>
+      </section>
+    </main>
+
+    <div class="modal" id="aiConfigModal" hidden>
+      <div class="modal-backdrop" id="closeAiConfigBackdrop"></div>
+      <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="aiConfigTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="aiConfigTitle">AI 配置</h2>
+            <p class="meta" id="aiConfigMeta">读取中...</p>
+          </div>
+          <div class="actions">
+            <button id="applyOllamaPreset" type="button">Ollama预设</button>
+            <button id="testAiConfig" type="button">测试连接</button>
+            <button id="closeAiConfig" type="button">关闭</button>
+          </div>
+        </div>
+
+        <div class="provider-layout">
+          <aside class="provider-list">
+            <div class="section-head compact">
+              <h2>服务商</h2>
+              <button id="newProvider" type="button">新增</button>
+            </div>
+            <div id="providerList"></div>
+          </aside>
+
+          <form class="provider-form" id="providerForm">
+            <label>
+              服务商名称
+              <input id="aiProviderName" placeholder="例如 OpenAI / Ollama / 备用API" />
+            </label>
+            <label>
+              API 类型
+              <select id="aiWireApi">
+                <option value="responses">Responses</option>
+                <option value="chat_completions">Chat Completions</option>
+                <option value="ollama_chat">Ollama Chat</option>
+              </select>
+            </label>
+            <label>
+              Base URL
+              <input id="aiBaseUrl" placeholder="https://example.com/v1" />
+            </label>
+            <label>
+              模型
+              <div class="field-row">
+                <input id="aiModel" placeholder="gpt-5.5 或 qwen3.5:9b" />
+                <button id="fetchModels" type="button">获取模型列表</button>
+              </div>
+              <select id="aiModelSelect" class="model-select" hidden></select>
+            </label>
+            <label>
+              思考深度
+              <select id="aiReasoningEffort">
+                <option value="minimal">minimal</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="xhigh">xhigh</option>
+              </select>
+            </label>
+            <label>
+              超时秒数
+              <input id="aiTimeout" type="number" min="5" max="300" step="1" />
+            </label>
+            <label>
+              API Key
+              <input id="aiApiKey" type="password" placeholder="留空则保留当前 Key" />
+            </label>
+            <label class="check">
+              <input id="aiStore" type="checkbox" />
+              允许响应存储
+            </label>
+            <div class="actions">
+              <button id="saveProvider" type="submit">保存服务商</button>
+              <button id="activateProvider" type="button">启用已选</button>
+              <button id="saveAiConfig" type="button">保存并启用</button>
+              <button id="deleteProvider" type="button" class="danger">删除</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+    <script src="/admin/app.js"></script>
+  </body>
+</html>

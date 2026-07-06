@@ -1,0 +1,25 @@
+{
+  "active": "Ollama本地",
+  "providers": [
+    {
+      "name": "默认服务商",
+      "wire_api": "responses",
+      "base_url": "https://your-api-endpoint.com",
+      "api_key": "",
+      "model": "gpt-5.4-mini",
+      "reasoning_effort": "high",
+      "store": false,
+      "timeout_seconds": 100.0
+    },
+    {
+      "name": "Ollama本地",
+      "wire_api": "ollama_chat",
+      "base_url": "http://localhost:11434/api/chat",
+      "api_key": "",
+      "model": "qwen3.5:9b",
+      "reasoning_effort": "medium",
+      "store": false,
+      "timeout_seconds": 180.0
+    }
+  ]
+}
