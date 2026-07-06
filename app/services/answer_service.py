@@ -82,6 +82,8 @@ def answer_question(title: str, question_type: str, options: str | list[str] | N
         source="ai",
         provider=ai_answer.provider,
         model=ai_answer.model,
+        ai_detected_subject=ai_answer.ai_detected_subject,
+        subject_confidence=ai_answer.subject_confidence,
     )
     return AnswerResult(
         ok=True,

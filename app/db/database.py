@@ -155,15 +155,27 @@ def save_question(
     provider: str,
     model: str,
     verified: bool = False,
+    ai_detected_subject: str = "",
+    subject_confidence: float = 0.0,
 ) -> dict[str, Any]:
+    from app.services.subject_mapper import normalize_subject, auto_create_subject_if_needed
+
+    # 科目映射
+    subject_id, normalized_subject = normalize_subject(ai_detected_subject, subject_confidence)
+
+    # 如果未匹配到标准科目，但置信度高，考虑自动创建
+    if subject_id is None and subject_confidence >= 0.85:
+        subject_id = auto_create_subject_if_needed(ai_detected_subject, subject_confidence)
+
     with _connect() as conn:
         conn.execute(
             """
             INSERT INTO questions (
                 title, normalized_title, title_hash, question_type, options, answer,
-                answer_items, analysis, confidence, source, provider, model, verified
+                answer_items, analysis, confidence, source, provider, model, verified,
+                subject_id, ai_detected_subject, subject_confidence
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(title_hash, question_type, options)
             DO UPDATE SET
                 title = excluded.title,
@@ -176,6 +188,9 @@ def save_question(
                 provider = excluded.provider,
                 model = excluded.model,
                 verified = excluded.verified,
+                subject_id = excluded.subject_id,
+                ai_detected_subject = excluded.ai_detected_subject,
+                subject_confidence = excluded.subject_confidence,
                 updated_at = CURRENT_TIMESTAMP
             """,
             (
@@ -192,8 +207,19 @@ def save_question(
                 provider,
                 model,
                 1 if verified else 0,
+                subject_id,
+                ai_detected_subject,
+                subject_confidence,
             ),
         )
+
+        # 更新科目题目计数
+        if subject_id:
+            conn.execute(
+                "UPDATE subjects SET question_count = question_count + 1 WHERE id = ?",
+                (subject_id,)
+            )
+
         row = conn.execute(
             "SELECT * FROM questions WHERE title_hash = ? AND question_type = ? AND COALESCE(options, '') = COALESCE(?, '')",
             (title_hash, question_type, options_json),

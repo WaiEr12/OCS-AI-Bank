@@ -2,7 +2,7 @@ from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, health, ocs
+from app.api import admin, health, ocs, subjects
 from app.db.database import init_db
 
 
@@ -20,6 +20,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(ocs.router, prefix="/api/ocs", tags=["ocs"])
     app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
+    app.include_router(subjects.router, prefix="/api/admin", tags=["subjects"])
 
     @app.api_route("/", methods=["GET", "HEAD"])
     def root() -> Response:

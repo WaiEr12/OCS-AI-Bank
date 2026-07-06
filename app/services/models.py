@@ -9,6 +9,8 @@ class AiAnswer:
     confidence: float
     provider: str
     model: str
+    ai_detected_subject: str = ""
+    subject_confidence: float = 0.0
 
 
 @dataclass
