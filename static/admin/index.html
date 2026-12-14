@@ -10,96 +10,183 @@
     <main class="shell">
       <section class="topbar">
         <div>
-          <p class="eyebrow">Local Question Bank</p>
+          <p class="eyebrow">Local Question Bank · v0.3</p>
           <h1>OCS AI 题库</h1>
         </div>
-      </section>
-
-      <section class="toolbar">
-        <input id="search" type="search" placeholder="搜索题目或答案" />
-        <select id="type">
-          <option value="">全部题型</option>
-          <option value="single">单选</option>
-          <option value="multiple">多选</option>
-          <option value="judgement">判断</option>
-          <option value="blank">填空/补全</option>
-          <option value="short">简答</option>
-          <option value="unknown">未知</option>
-        </select>
-        <button id="reload">刷新</button>
-        <button id="openAiConfig">AI配置</button>
-        <button id="newBtn">新增</button>
-        <button id="exportJson">导出JSON</button>
-        <button id="exportCsv">导出CSV</button>
-        <label class="import-btn">
-          导入JSON
-          <input id="importFile" type="file" accept=".json,application/json" />
-        </label>
-      </section>
-
-      <section class="stats" id="stats"></section>
-
-      <section class="layout">
-        <div class="list" id="list"></div>
-        <form class="detail" id="detail">
-          <input type="hidden" id="qid" />
-          <label>
-            题目
-            <textarea id="title"></textarea>
-          </label>
-          <label>
-            题型
-            <select id="questionType">
-              <option value="single">单选</option>
-              <option value="multiple">多选</option>
-              <option value="judgement">判断</option>
-              <option value="blank">填空/补全</option>
-              <option value="short">简答</option>
-              <option value="unknown">未知</option>
-            </select>
-          </label>
-          <label>
-            选项
-            <textarea id="options"></textarea>
-          </label>
-          <label>
-            答案
-            <textarea id="answer"></textarea>
-          </label>
-          <label>
-            解析
-            <textarea id="analysis"></textarea>
-          </label>
-          <label class="check">
-            <input id="verified" type="checkbox" />
-            标记为人工确认
-          </label>
-          <div class="actions">
-            <button type="submit">保存</button>
-            <button type="button" id="deleteBtn" class="danger">删除</button>
-          </div>
-          <p class="meta" id="meta"></p>
-        </form>
-      </section>
-
-      <section class="logs">
-        <div class="section-head">
-          <h2>最近 AI 调用</h2>
-          <div class="log-controls">
-            <select id="logPageSize">
-              <option value="10">每页 10 条</option>
-              <option value="20">每页 20 条</option>
-            </select>
-            <button id="prevLogs" type="button">上一页</button>
-            <span class="meta" id="logPageInfo">第 1 页</span>
-            <button id="nextLogs" type="button">下一页</button>
-            <button id="reloadLogs" type="button">刷新日志</button>
-          </div>
+        <div class="topbar-right">
+          <nav class="tabs">
+            <button class="tab-btn active" data-tab="questions" type="button">题库管理</button>
+            <button class="tab-btn" data-tab="subjects" type="button">科目管理</button>
+          </nav>
+          <button id="openTokenModal" class="ghost-btn" type="button" title="设置后台访问令牌">令牌</button>
         </div>
-        <div id="logs"></div>
       </section>
+
+      <!-- 题库管理标签页 -->
+      <div class="tab-content" id="questionsTab">
+        <section class="toolbar questions-toolbar">
+          <input id="search" type="search" placeholder="搜索题目、答案或解析（回车查询）" />
+          <select id="subjectFilter">
+            <option value="">全部科目</option>
+            <option value="0">未分类</option>
+          </select>
+          <select id="type">
+            <option value="">全部题型</option>
+            <option value="single">单选</option>
+            <option value="multiple">多选</option>
+            <option value="judgement">判断</option>
+            <option value="blank">填空/补全</option>
+            <option value="short">简答</option>
+            <option value="unknown">未知</option>
+          </select>
+          <select id="verifiedFilter">
+            <option value="">全部状态</option>
+            <option value="true">已人工确认</option>
+            <option value="false">待人工确认</option>
+          </select>
+          <div class="toolbar-actions">
+            <button id="reload" type="button">刷新</button>
+            <button id="openAiConfig" type="button">AI配置</button>
+            <button id="newBtn" type="button">新增</button>
+            <button id="exportJson" class="ghost-btn" type="button">导出JSON</button>
+            <button id="exportCsv" class="ghost-btn" type="button">导出CSV</button>
+            <label class="import-btn">
+              导入JSON
+              <input id="importFile" type="file" accept=".json,application/json" />
+            </label>
+          </div>
+        </section>
+
+        <section class="stats" id="stats"></section>
+
+        <section class="layout">
+          <div class="list-panel">
+            <div class="list-header">
+              <label class="check inline-check">
+                <input id="selectAllQuestions" type="checkbox" />
+                <span>全选本页</span>
+              </label>
+              <span class="meta" id="questionPageInfo">共 0 条</span>
+              <div class="pager-controls">
+                <select id="questionPageSize" aria-label="每页数量">
+                  <option value="20">20条/页</option>
+                  <option value="50" selected>50条/页</option>
+                  <option value="100">100条/页</option>
+                </select>
+                <button id="prevQuestions" class="ghost-btn sm-btn" type="button">上一页</button>
+                <button id="nextQuestions" class="ghost-btn sm-btn" type="button">下一页</button>
+              </div>
+            </div>
+
+            <div class="batch-bar" id="batchBar" hidden>
+              <span class="meta" id="batchSelectedCount">已选 0 题</span>
+              <select id="batchTargetSubject">
+                <option value="0">移至：未分类</option>
+              </select>
+              <button id="batchMoveSubject" class="sm-btn" type="button">移动科目</button>
+              <button id="batchVerify" class="ghost-btn sm-btn" type="button">标记确认</button>
+              <button id="batchDelete" class="danger sm-btn" type="button">批量删除</button>
+              <button id="clearSelection" class="ghost-btn sm-btn" type="button">取消选择</button>
+            </div>
+
+            <div class="list" id="list"></div>
+          </div>
+
+          <form class="detail" id="detail">
+            <input type="hidden" id="qid" />
+            <label>
+              题目
+              <textarea id="title" required></textarea>
+            </label>
+            <div class="detail-row">
+              <label>
+                题型
+                <select id="questionType">
+                  <option value="single">单选</option>
+                  <option value="multiple">多选</option>
+                  <option value="judgement">判断</option>
+                  <option value="blank">填空/补全</option>
+                  <option value="short">简答</option>
+                  <option value="unknown">未知</option>
+                </select>
+              </label>
+              <label>
+                所属科目
+                <select id="questionSubject">
+                  <option value="">未分类</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              选项（每行一个）
+              <textarea id="options"></textarea>
+            </label>
+            <label>
+              答案
+              <textarea id="answer" required></textarea>
+            </label>
+            <label>
+              解析
+              <textarea id="analysis"></textarea>
+            </label>
+            <label class="check">
+              <input id="verified" type="checkbox" />
+              标记为人工确认
+            </label>
+            <div class="actions">
+              <button type="submit">保存</button>
+              <button type="button" id="deleteBtn" class="danger">删除</button>
+            </div>
+            <p class="meta" id="meta"></p>
+          </form>
+        </section>
+
+        <section class="logs">
+          <div class="section-head">
+            <h2>最近 AI 调用</h2>
+            <div class="log-controls">
+              <select id="logPageSize">
+                <option value="10">每页 10 条</option>
+                <option value="20">每页 20 条</option>
+              </select>
+              <button id="prevLogs" class="ghost-btn" type="button">上一页</button>
+              <span class="meta" id="logPageInfo">第 1 页</span>
+              <button id="nextLogs" class="ghost-btn" type="button">下一页</button>
+              <button id="reloadLogs" type="button">刷新日志</button>
+            </div>
+          </div>
+          <div id="logs"></div>
+        </section>
+      </div>
+
+      <!-- 科目管理标签页 -->
+      <div class="tab-content" id="subjectsTab" hidden>
+        <section class="toolbar subject-toolbar">
+          <input id="subjectSearch" type="search" placeholder="搜索科目名称或别名" />
+          <div class="toolbar-actions">
+            <button id="remapSubjects" type="button">批量智能归类</button>
+            <button id="newSubject" type="button">新增科目</button>
+            <button id="refreshSubjects" class="ghost-btn" type="button">刷新</button>
+          </div>
+        </section>
+
+        <section class="stats subject-stats" id="subjectStats"></section>
+
+        <section class="subject-layout">
+          <div class="subject-grid" id="subjectGrid"></div>
+        </section>
+
+        <section class="unmapped-section">
+          <div class="section-head">
+            <h2>未映射科目</h2>
+            <p class="meta">AI 识别但尚未匹配到标准科目的候选名称</p>
+          </div>
+          <div id="unmappedList" class="unmapped-list"></div>
+        </section>
+      </div>
     </main>
 
+    <!-- AI 配置弹窗 -->
     <div class="modal" id="aiConfigModal" hidden>
       <div class="modal-backdrop" id="closeAiConfigBackdrop"></div>
       <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="aiConfigTitle">
@@ -109,9 +196,9 @@
             <p class="meta" id="aiConfigMeta">读取中...</p>
           </div>
           <div class="actions">
-            <button id="applyOllamaPreset" type="button">Ollama预设</button>
+            <button id="applyOllamaPreset" class="ghost-btn" type="button">Ollama预设</button>
             <button id="testAiConfig" type="button">测试连接</button>
-            <button id="closeAiConfig" type="button">关闭</button>
+            <button id="closeAiConfig" class="ghost-btn" type="button">关闭</button>
           </div>
         </div>
 
@@ -119,7 +206,7 @@
           <aside class="provider-list">
             <div class="section-head compact">
               <h2>服务商</h2>
-              <button id="newProvider" type="button">新增</button>
+              <button id="newProvider" class="sm-btn" type="button">新增</button>
             </div>
             <div id="providerList"></div>
           </aside>
@@ -145,7 +232,7 @@
               模型
               <div class="field-row">
                 <input id="aiModel" placeholder="gpt-5.5 或 qwen3.5:9b" />
-                <button id="fetchModels" type="button">获取模型列表</button>
+                <button id="fetchModels" class="ghost-btn" type="button">获取模型列表</button>
               </div>
               <select id="aiModelSelect" class="model-select" hidden></select>
             </label>
@@ -169,11 +256,15 @@
             </label>
             <label class="check">
               <input id="aiStore" type="checkbox" />
-              允许响应存储
+              允许响应存储（Responses API）
+            </label>
+            <label class="check">
+              <input id="aiEnableFailover" type="checkbox" />
+              主服务商失败时自动切换至其他已保存服务商（Failover）
             </label>
             <div class="actions">
-              <button id="saveProvider" type="submit">保存服务商</button>
-              <button id="activateProvider" type="button">启用已选</button>
+              <button id="saveProvider" class="ghost-btn" type="submit">保存服务商</button>
+              <button id="activateProvider" class="ghost-btn" type="button">启用已选</button>
               <button id="saveAiConfig" type="button">保存并启用</button>
               <button id="deleteProvider" type="button" class="danger">删除</button>
             </div>
@@ -181,6 +272,77 @@
         </div>
       </section>
     </div>
+
+    <!-- 科目编辑弹窗 -->
+    <div class="modal" id="subjectModal" hidden>
+      <div class="modal-backdrop" id="closeSubjectBackdrop"></div>
+      <section class="modal-panel modal-panel-sm" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
+        <div class="section-head">
+          <h2 id="subjectModalTitle">编辑科目</h2>
+          <button id="closeSubjectModal" class="ghost-btn" type="button">关闭</button>
+        </div>
+
+        <form id="subjectForm">
+          <input type="hidden" id="subjectId" />
+          <label>
+            科目名称
+            <input id="subjectName" placeholder="例如：高等数学" required />
+          </label>
+          <div class="detail-row">
+            <label>
+              图标
+              <input id="subjectIcon" placeholder="📐" maxlength="4" />
+            </label>
+            <label>
+              颜色
+              <input id="subjectColor" type="color" />
+            </label>
+          </div>
+          <label>
+            别名（每行一个）
+            <textarea id="subjectAliases" placeholder="高数&#10;数学分析&#10;微积分"></textarea>
+          </label>
+          <label>
+            关键词（每行一个）
+            <textarea id="subjectKeywords" placeholder="导数&#10;积分&#10;极限"></textarea>
+          </label>
+          <label>
+            描述
+            <textarea id="subjectDescription" placeholder="科目描述"></textarea>
+          </label>
+          <div class="actions">
+            <button type="submit">保存</button>
+            <button type="button" id="deleteSubject" class="danger">删除科目</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- 管理员令牌弹窗 -->
+    <div class="modal" id="tokenModal" hidden>
+      <div class="modal-backdrop" id="closeTokenBackdrop"></div>
+      <section class="modal-panel modal-panel-xs" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+        <div class="section-head">
+          <h2 id="tokenModalTitle">管理员访问令牌</h2>
+          <button id="closeTokenModal" class="ghost-btn" type="button">关闭</button>
+        </div>
+        <form id="tokenForm" class="token-form">
+          <p class="meta">当 `.env` 中 `ADMIN_TOKEN` 不为默认值时，需要填写令牌才能操作后台接口。</p>
+          <label>
+            Admin Token
+            <input id="adminTokenInput" type="password" placeholder="输入 ADMIN_TOKEN" autocomplete="off" />
+          </label>
+          <div class="actions">
+            <button type="submit">保存并重试</button>
+            <button type="button" id="clearTokenBtn" class="ghost-btn">清除令牌</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- 轻量提示容器 -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
     <script src="/admin/app.js"></script>
   </body>
 </html>

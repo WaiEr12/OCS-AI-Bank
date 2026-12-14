@@ -45,10 +45,14 @@ class OllamaChatProvider:
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"Ollama 返回 HTTP {exc.code}: {detail}") from exc
-        except urllib.error.URLError as exc:
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise RuntimeError(f"Ollama 连接失败: {exc}") from exc
 
-        body = json.loads(raw)
+        try:
+            body = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"Ollama 返回非 JSON 响应: {raw[:200]}") from exc
+
         content = body.get("message", {}).get("content")
         if content:
             return str(content)

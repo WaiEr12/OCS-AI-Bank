@@ -48,10 +48,15 @@ class ResponsesProvider:
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"AI 接口返回 HTTP {exc.code}: {detail}") from exc
-        except urllib.error.URLError as exc:
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise RuntimeError(f"AI 接口连接失败: {exc}") from exc
 
-        return self._extract_text(json.loads(raw))
+        try:
+            body = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"AI 接口返回非 JSON 响应: {raw[:200]}") from exc
+
+        return self._extract_text(body)
 
     def _extract_text(self, data: dict[str, Any]) -> str:
         if data.get("output_text"):

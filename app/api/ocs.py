@@ -1,9 +1,9 @@
 import json
-from urllib.parse import parse_qs
 from typing import Any
+from urllib.parse import parse_qs
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.services.answer_service import answer_question
 
@@ -11,12 +11,12 @@ router = APIRouter()
 
 
 class OcsSearchRequest(BaseModel):
-    title: str = Field(min_length=1)
+    title: str = ""
     type: str = "unknown"
     options: str | list[str] | None = None
 
 
-@router.post("/search")
+@router.api_route("/search", methods=["POST", "GET"])
 async def search(request: Request) -> dict:
     payload = await _read_ocs_payload(request)
     if not payload.title.strip():

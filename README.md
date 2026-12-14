@@ -12,12 +12,12 @@
 
 ## 功能
 
-- ✅ OCS 搜题接口：`POST /api/ocs/search`
-- ✅ SQLite 本地缓存题库
-- ✅ OpenAI Responses 兼容 API 调用
-- ✅ **智能科目分类**：AI 自动识别题目科目并规范化归类
-- ✅ 管理后台：`http://127.0.0.1:8000/admin`
-- ✅ 科目管理：查看、编辑、统计各科目题库
+- ✅ OCS 搜题接口：`POST/GET /api/ocs/search`
+- ✅ SQLite 本地缓存题库（自动迁移初始化 + 语序与选项敏感的相似题匹配）
+- ✅ OpenAI Responses / Chat Completions / Ollama Chat 兼容调用，支持多服务商自动故障切换（Failover）
+- ✅ **智能科目分类**：AI 自动识别 + 别名/关键词兜底归类
+- ✅ 管理后台：`http://127.0.0.1:8000/admin`（支持分页、按科目/状态筛选、批量操作、令牌鉴权与调用报错诊断）
+- ✅ 科目管理：查看、编辑、统计、直达题目列表与批量智能归类
 - ✅ OCS 题库配置：`docs/ocs-answerer-config.json`
 
 ### 🎯 科目分类功能（新增）

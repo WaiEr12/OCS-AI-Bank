@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-import time
-
-from app.config import get_settings
-from app.db.database import find_cached_question, find_similar_cached_question, log_provider_call, save_question
+from app.db.database import (
+    find_cached_question,
+    find_similar_cached_question,
+    log_provider_call,
+    save_question,
+)
 from app.services.ai_router import ask_ai
 from app.services.models import AnswerResult
 from app.services.normalizer import answer_items_to_json, prepare_question
@@ -29,6 +31,7 @@ def answer_question(title: str, question_type: str, options: str | list[str] | N
     similar = find_similar_cached_question(
         normalized_title=prepared["normalized_title"],
         question_type=prepared["question_type"],
+        options=prepared["options"],
     )
     if similar:
         return AnswerResult(
@@ -40,34 +43,27 @@ def answer_question(title: str, question_type: str, options: str | list[str] | N
             source="similar_manual" if similar.get("verified") else "similar_cache",
         )
 
-    started = time.perf_counter()
-    settings = get_settings()
+    def _record_attempt(provider: str, model: str, success: bool, duration_ms: int, error: str) -> None:
+        log_provider_call(
+            question_title=prepared["normalized_title"],
+            question_type=prepared["question_type"],
+            provider=provider,
+            model=model,
+            success=success,
+            duration_ms=duration_ms,
+            error=error,
+        )
+
     try:
         ai_answer = ask_ai(
             title=prepared["normalized_title"],
             question_type=prepared["question_type"],
             options=prepared["options"],
+            allow_failover=True,
+            on_attempt=_record_attempt,
         )
     except Exception as exc:
-        log_provider_call(
-            question_title=prepared["normalized_title"],
-            question_type=prepared["question_type"],
-            provider=settings.ai_wire_api,
-            model=settings.ai_model,
-            success=False,
-            duration_ms=int((time.perf_counter() - started) * 1000),
-            error=str(exc),
-        )
         return AnswerResult(ok=False, error=str(exc))
-
-    log_provider_call(
-        question_title=prepared["normalized_title"],
-        question_type=prepared["question_type"],
-        provider=ai_answer.provider,
-        model=ai_answer.model,
-        success=True,
-        duration_ms=int((time.perf_counter() - started) * 1000),
-    )
 
     saved = save_question(
         title=prepared["title"],

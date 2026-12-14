@@ -9,7 +9,7 @@ from app.db.database import init_db
 def create_app() -> FastAPI:
     init_db()
 
-    app = FastAPI(title="OCS AI Bank", version="0.1.0")
+    app = FastAPI(title="OCS AI Bank", version="0.3.0")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],

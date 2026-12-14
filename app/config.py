@@ -9,12 +9,13 @@ ENV_PATH = Path(".env")
 _CONFIG_LOCK = RLock()
 
 
-def _read_env_file(path: Path = ENV_PATH) -> dict[str, str]:
+def _read_env_file(path: Path | None = None) -> dict[str, str]:
+    target = path if path is not None else ENV_PATH
     values: dict[str, str] = {}
-    if not path.exists():
+    if not target.exists():
         return values
 
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
+    for raw_line in target.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -23,7 +24,7 @@ def _read_env_file(path: Path = ENV_PATH) -> dict[str, str]:
     return values
 
 
-def _load_env_file(path: Path = ENV_PATH, *, override: bool = False) -> None:
+def _load_env_file(path: Path | None = None, *, override: bool = False) -> None:
     for key, value in _read_env_file(path).items():
         if override:
             os.environ[key] = value
@@ -31,15 +32,16 @@ def _load_env_file(path: Path = ENV_PATH, *, override: bool = False) -> None:
             os.environ.setdefault(key, value)
 
 
-def _env_bool(name: str, default: str = "false") -> bool:
-    return os.getenv(name, default).lower() in {"1", "true", "yes", "on"}
+def _bool_value(value: str) -> bool:
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _env_float(name: str, default: str) -> float:
+def _float_value(value: str, default: float) -> float:
     try:
-        return float(os.getenv(name, default))
-    except ValueError:
-        return float(default)
+        parsed = float(value)
+        return parsed if parsed > 0 else default
+    except (TypeError, ValueError):
+        return default
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,7 @@ class Settings:
     ai_model: str
     ai_reasoning_effort: str
     ai_store: bool
+    ai_enable_failover: bool
     admin_token: str
     database_path: str
     request_timeout_seconds: float
@@ -67,10 +70,6 @@ def _get_value(file_values: dict[str, str], name: str, default: str = "") -> str
     return file_values.get(name, os.getenv(name, default))
 
 
-def _bool_value(value: str) -> bool:
-    return value.lower() in {"1", "true", "yes", "on"}
-
-
 def _settings_from_env() -> Settings:
     file_values = _read_env_file()
     return Settings(
@@ -80,9 +79,10 @@ def _settings_from_env() -> Settings:
         ai_model=_get_value(file_values, "AI_MODEL", "gpt-5.5"),
         ai_reasoning_effort=_get_value(file_values, "AI_REASONING_EFFORT", "xhigh"),
         ai_store=_bool_value(_get_value(file_values, "AI_STORE", "false")),
+        ai_enable_failover=_bool_value(_get_value(file_values, "AI_ENABLE_FAILOVER", "false")),
         admin_token=_get_value(file_values, "ADMIN_TOKEN", "change-me"),
         database_path=_get_value(file_values, "DATABASE_PATH", "data/ocs_ai_bank.sqlite3"),
-        request_timeout_seconds=float(_get_value(file_values, "AI_REQUEST_TIMEOUT_SECONDS", "60")),
+        request_timeout_seconds=_float_value(_get_value(file_values, "AI_REQUEST_TIMEOUT_SECONDS", "60"), 60.0),
     )
 
 

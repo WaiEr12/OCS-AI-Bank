@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.config import get_settings, update_settings
+from app.config import Settings, get_settings, update_settings
 
 PROVIDERS_PATH = Path("config/ai_providers.json")
 
@@ -92,6 +92,56 @@ def get_ai_provider(name: str) -> dict[str, Any] | None:
     data = _read_data()
     provider = next((item for item in data.get("providers", []) if item.get("name") == name), None)
     return dict(provider) if provider else None
+
+
+def get_failover_providers(base_settings: Settings) -> list[Settings]:
+    """返回除当前配置外的可用备用服务商 Settings 列表，按配置顺序排列。"""
+    if not PROVIDERS_PATH.exists():
+        return []
+    try:
+        data = json.loads(PROVIDERS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if not isinstance(data, dict):
+        return []
+
+    active_name = data.get("active") or ""
+    primary_sig = (base_settings.ai_wire_api, base_settings.ai_base_url, base_settings.ai_model)
+    backups: list[Settings] = []
+    seen_sigs = {primary_sig}
+
+    for item in data.get("providers", []):
+        if not isinstance(item, dict):
+            continue
+        if item.get("name") == active_name:
+            continue
+        wire_api = str(item.get("wire_api") or "responses").strip()
+        base_url = str(item.get("base_url") or "").strip().rstrip("/")
+        model = str(item.get("model") or "").strip()
+        api_key = str(item.get("api_key") or "").strip()
+        if not base_url or not model:
+            continue
+        if wire_api != "ollama_chat" and not api_key:
+            continue
+        sig = (wire_api, base_url, model)
+        if sig in seen_sigs:
+            continue
+        seen_sigs.add(sig)
+        backups.append(
+            Settings(
+                openai_api_key=api_key,
+                ai_base_url=base_url,
+                ai_wire_api=wire_api,
+                ai_model=model,
+                ai_reasoning_effort=str(item.get("reasoning_effort") or "medium").strip(),
+                ai_store=bool(item.get("store", False)),
+                ai_enable_failover=base_settings.ai_enable_failover,
+                admin_token=base_settings.admin_token,
+                database_path=base_settings.database_path,
+                request_timeout_seconds=float(item.get("timeout_seconds") or 60),
+            )
+        )
+    return backups
 
 
 def upsert_ai_provider(provider: dict[str, Any], *, activate: bool = False) -> dict[str, Any]:
